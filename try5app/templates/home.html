@@ -30,11 +30,11 @@
     }
 </style>
 {% if user.is_superuser or user.is_staff %}
-<script>let t;</script>
 <div class="search">
     <form method="get">
         <h2 style="text-align: center;">Список продуктов</h2>
-        <input placeholder="Поиск..." value="{{ search }}" name="search" oninput="clearTimeout(t); t=setTimeout(() => this.form.submit(), 500)">
+        <input placeholder="Поиск..." value="{{ search }}" name="search"
+       oninput="document.querySelectorAll('.card').forEach(c=>c.style.display=c.innerText.includes(this.value)?'':'none')">
         <select name="filter" onchange="this.form.submit()">
             <option value="">Все поставщики</option>
             {% for producer in producers %}
