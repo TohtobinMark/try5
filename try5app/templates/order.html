@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .container {
+        flex-wrap: wrap;
+        display: flex;
+        justify-content: center;
+    }
+    .card {
+        display: flex;
+        justify-content: space-between;
+        width: 30%;
+        padding: 20px;
+        align-items: center;
+    }
+    .left3 {
+        text-align: left;
+    }
+    .right3 {
+        justify-content: center;
+    }
+    .modal {
+        background: white;
+        margin: auto;
+        padding: 20px;
+        width: 400px;
+    }
+</style>
+<div style="justify-content: center; margin-left: 30px;">
+    <h2>Список заказов</h2>
+    {% if user.is_superuser %}
+    <button type="button" onclick="modal_add.style.display='flex'">Добавить заказ</button>
+    {% endif %}
+</div>
+<div class="container">
+    {% for productorder in productorders %}
+    <div class="card" onclick="document.getElementById('modal_edit_{{ productorder.id }}').style.display='flex'">
+        <div class="left3">
+            <div>{{ productorder.product.article }}</div>
+            <div>{{ productorder.order.status.name }}</div>
+            <div>{{ productorder.order.address.name }}</div>
+            <div>{{ productorder.order.date_order }}</div>
+        </div>
+        <div class="right3">
+            <div>Дата доставки</div>
+            <div style="margin-bottom: 3px;">{{ productorder.order.date_deliver }}</div>
+            {% if user.is_superuser %}
+            <div><a href="{% url 'delete_order' productorder.order.id %}" onclick="event.stopPropagation()">Удалить</a></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div id="modal_edit_{{ productorder.id }}" style="display: none; position: fixed; inset: 0; background: #0005">
+    <div class="modal">
+        <form style="display: flex; flex-direction: column; gap: 10px;" method="post" action="{% url 'edit_order' productorder.id %}">
+            {% csrf_token %}
+            <h2>Редактировать заказ</h2>
+            <select name="product">
+                {% for p in products %}
+                <option value="{{ p.id }}" {% if productorder.product.id == p.id %}selected{% endif %}>{{ p.article }}</option>
+                {% endfor %}
+            </select>
+            <input value="{{ productorder.order.address.name }}" name="address" type="text" required>
+            <select name="status">
+                {% for s in statuses %}
+                <option value="{{ s.id }}" {% if productorder.order.status.id == s.id %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+            <input value="{{ productorder.order.date_order|date:'Y-m-d' }}" name="date_order" type="date" required>
+            <input value="{{ productorder.order.date_deliver|date:'Y-m-d' }}" name="date_deliver" type="date" required>
+            <button type="submit">Редактировать</button>
+            <button type="button" onclick="document.getElementById('modal_edit_{{ productorder.id }}').style.display='none'">Отмена</button>
+        </form>
+    </div>
+</div>
+
+    {% endfor %}
+</div>
+
+<div id="modal_add" style="display: none; position: fixed; inset: 0; background: #0005">
+    <div class="modal">
+        <form style="display: flex; flex-direction: column; gap: 10px;" method="post" action="{% url 'add_order' %}">
+            {% csrf_token %}
+            <h2>Добавить заказ</h2>
+            <select name="product">
+                {% for p in products %}
+                <option value="{{ p.id }}">{{ p.article }}</option>
+                {% endfor %}
+            </select>
+            <input placeholder="Адрес" name="address" type="text" required>
+            <select name="status">
+                {% for s in statuses %}
+                <option value="{{ s.id }}">{{ s.name }}</option>
+                {% endfor %}
+            </select>
+            <input placeholder="Дата заказа" name="date_order" type="date" required>
+            <input placeholder="Дата заказа" name="date_deliver" type="date" required>
+            <button type="submit">Добавить</button>
+            <button type="button" onclick="modal_add.style.display='none'">Отмена</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

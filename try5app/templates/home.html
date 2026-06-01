@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .container {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 100%;
+    }
+    .search {
+        display: flex;
+        justify-content: center;
+    }
+    .card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 40%;
+        padding: 10px;
+    }
+    .left2, .center2, .right2 {
+        display: block;
+    }
+    .modal {
+        background: white;
+        margin: auto;
+        padding: 20px;
+        width: 400px;
+    }
+</style>
+{% if user.is_superuser or user.is_staff %}
+<script>let t;</script>
+<div class="search">
+    <form method="get">
+        <h2 style="text-align: center;">Список продуктов</h2>
+        <input placeholder="Поиск..." value="{{ search }}" name="search" oninput="clearTimeout(t); t=setTimeout(() => this.form.submit(), 500)">
+        <select name="filter" onchange="this.form.submit()">
+            <option value="">Все поставщики</option>
+            {% for producer in producers %}
+            <option value="{{ producer.id }}" {% if filter == producer.id|slugify %}selected{% endif %}>{{ producer.name }}</option>
+            {% endfor %}
+        </select>
+        <input type="hidden" value="{{ sort }}" name="sort">
+        <button value="sort_asc" name="sort">По возрастанию</button>
+        <button value="sort_desc" name="sort">По убыванию</button>
+        <a href="?">Сброс</a>
+        {% if user.is_superuser %}
+            <button type="button" onclick="modal_add.style.display='flex'">Добавить товар</button>
+        {% endif %}
+    </form>
+</div>
+{% endif %}
+<div class="container">
+    {% for product in products %}
+    <div class="card" onclick="document.getElementById('modal_edit_{{ product.id }}').style.display='flex'"
+         {% if product.discount > 15 %}style="background:  #2E8B57; color: white"{% endif %}>
+        <div class="left2">
+            {% if product.image %}
+            <img width="120" height="120" src="{{ product.image.url }}">
+            {% else %}
+            <img width="120" height="120" src="/media/picture.png">
+            {% endif %}
+        </div>
+        <div class="center2" style="text-align: left">
+            <div><b>{{ product.category.name }} | {{ product.type.name }}</b></div>
+            <div>Описание товара: {{ product.description }}</div>
+            <div>Производитель: {{ product.manufacturer.name }}</div>
+            <div>Поставщик: {{ product.producer.name }}</div>
+            {% if product.discount == 0 %}
+            <div>Цена: {{ product.price }}</div>
+            {% else %}
+            <div>Цена: <s style="color: red">{{ product.price }} Р</s> {{ product.calculate_discount }} Р</div>
+            {% endif %}
+            <div>Единица измерения: {{ product.unit }}</div>
+            <div {% if product.amount == 0 %}style="background: aqua"{% endif %}>
+                Количество на складе: {{ product.amount }}</div>
+        </div>
+        <div class="right2" style="text-align: center">
+            <div>Действующая скидка</div>
+            <div style="margin-bottom: 3px;">{{ product.discount }} %</div>
+            {% if user.is_superuser %}
+            <div><a href="{% url 'delete' product.id %}" onclick="event.stopPropagation()">Удалить</a></div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div id="modal_edit_{{ product.id }}" style="display: none; position: fixed; inset: 0; justify-content: center; background:#0005">
+        <div class="modal">
+            <form style="display: flex; flex-direction: column; gap: 5px;" method="post" enctype="multipart/form-data" action="{% url 'edit' product.id %}">
+                {% csrf_token %}
+                <h2>Редактировать товар</h2>
+                {% if product.image %}
+                <img src="{{ product.image.url  }}" width="100" height="100">
+                {% else %}
+                <img src="/media/picture.png" width="100" height="100">
+                {% endif %}
+                <input type="file" name="image">
+                <input value="{{ product.article }}" name="article" type="text" required>
+                <input value="{{ product.type.name }}" name="type" type="text" required>
+                <select name="category">
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if product.category.id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+                <input value="{{ product.description }}" name="description" type="text" required>
+                <select name="manufacturer">
+                    {% for m in manufacturers %}
+                    <option value="{{ m.id }}" {% if product.manufacturer.id == m.id %}selected{% endif %}>{{ m.name }}</option>
+                    {% endfor %}
+                </select>
+                <input value="{{ product.producer.name }}" name="producer" type="text" required>
+                <input value="{{ product.price }}" name="price" type="number" step="0.01" min="0" required>
+                <input value="{{ product.unit }}" name="unit" type="text" required>
+                <input value="{{ product.amount }}" name="amount" type="number" min="0" required>
+                <input value="{{ product.discount }}" name="discount" type="number" min="0" required>
+                <button type="submit">Редактировать</button>
+                <button type="button" onclick="document.getElementById('modal_edit_{{ product.id }}').style.display='none'">Отмена</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div id="modal_add" style="display: none; position: fixed; inset: 0; background: #0005">
+    <div class="modal">
+        <form style="display: flex; flex-direction: column; gap: 10px;" method="post" action="{% url 'add' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <h2>Добавить товар</h2>
+            <img src="/media/picture.png" width="120" height="120">
+            <input type="file" name="image">
+            <input style="width: 100%;" placeholder="Артикль товара" name="article" type="text" required>
+            <input style="width: 100%;" placeholder="Название товара" name="type" type="text" required>
+            <select name="category">
+                {% for c in categories %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
+                {% endfor %}
+            </select>
+            <input style="width: 100%;" placeholder="Описание товара" name="description" type="text" required>
+            <select name="manufacturer">
+                {% for m in manufacturers %}
+                <option value="{{ m.id }}">{{ m.name }}</option>
+                {% endfor %}
+            </select>
+            <input placeholder="Поставщик" name="producer" type="text" required>
+            <input placeholder="Цена" name="price" type="number" step="0.01" min="0" required>
+            <input placeholder="Единица измерения" name="unit" type="text" required>
+            <input placeholder="Количество на складе" name="amount" type="number" min="0" required>
+            <input placeholder="Действующая скидка" name="discount" type="number" min="0" required>
+            <button type="submit">Добавить</button>
+            <button type="button" onclick="modal_add.style.display='none'">Отмена</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ООО "Обувь"</title>
+    <link rel="icon" href="{% static 'Icon.ico' %}">
+</head>
+<style>
+    h1,h2,div,a,button {
+        font-family: "Times New Roman" !important
+    }
+    body {
+        margin: 0;
+        padding: 0;
+    }
+    .nav {
+        display: flex;
+        block-size: 60px;
+        justify-content: space-between;
+        background: #7FFF00;
+    }
+    .left, .center, .right {
+        display: flex;
+        align-items: center;
+    }
+    a, button {
+        padding-block: 5px;
+        padding-inline: 10px;
+        background-color: #00FA9A;
+        border: none;
+        box-sizing: border-box;
+        text-decoration: none;
+        color: black;
+    }
+    .notifications {
+        top: 20px;
+        right: 20px;
+        position: fixed;
+        z-index: 9999;
+    }
+    .notif {
+        padding: 5px;
+        background: white;
+    }
+</style>
+<body>
+{% if messages %}
+<div class="notifications">
+    {% for message in messages %}
+    <div class="notif" {% if message.tags == 'success' %}style="background: green"
+        {% elif message.tags == 'error' %}style="background: red"
+        {% elif message.tags == 'warning' %}style="background: orange"
+        {% else %}style="background: aqua"
+        {% endif %}>
+    <p>
+        {% if message.tags == 'success' %}Успех!
+        {% elif message.tags == 'error' %}Ошибка!
+        {% elif message.tags == 'warning' %}Внимание
+        {% else %}Информация
+        {% endif %}
+        {{ message|escapejs }}
+    </p>
+    </div>
+    {% endfor %}
+</div>
+<script>
+    document.querySelectorAll('.notif').forEach(message => {
+        setTimeout(() => message.remove(), 4000);
+    });
+</script>
+{% endif %}
+
+<div class="nav">
+    <div class="left">
+        <img src="{% static 'Icon.ico' %}" height="60" width="60">
+        <div>ООО "Обувь"</div>
+    </div>
+    <div class="center">
+        {% if user.is_superuser or user.is_staff %}
+        <a href="{% url 'home' %}">Продукты</a>
+        <a style="margin-left: 10px;" href="{% url 'order' %}">Заказы</a>
+        {% endif %}
+    </div>
+    <div class="right">
+        <div>{{ request.user.fio }}</div>
+        {% if user.is_authenticated %}
+        <a href="{% url 'logout' %}">Выйти</a>
+        {% endif %}
+    </div>
+</div>
+{% block content %}
+{% endblock %}
+</body>
+</html>
